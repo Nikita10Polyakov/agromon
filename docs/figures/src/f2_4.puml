@@ -1,0 +1,127 @@
+@startuml
+!include _style.iuml
+skinparam defaultFontSize 13
+hide circle
+hide methods
+skinparam linetype ortho
+
+entity "crops" as crops {
+  * id : integer <<PK>>
+  --
+  name : varchar
+  description : varchar
+}
+entity "fields" as fields {
+  * id : integer <<PK>>
+  --
+  name : varchar
+  crop_id : integer <<FK>>
+  latitude, longitude : double
+  area_ha : double
+}
+entity "nodes" as nodes {
+  * id : integer <<PK>>
+  --
+  * field_id : integer <<FK>>
+  code : varchar
+  latitude, longitude : double
+}
+entity "parameters" as parameters {
+  * code : varchar <<PK>>
+  --
+  name, unit : varchar
+  valid_min, valid_max : double
+}
+entity "sensors" as sensors {
+  * id : integer <<PK>>
+  --
+  * node_id : integer <<FK>>
+  * parameter_code : varchar <<FK>>
+  code : varchar <<UQ>>
+  active : boolean
+  last_seen_at : timestamptz
+}
+entity "base_stations" as bs {
+  * id : integer <<PK>>
+  --
+  name : varchar
+  api_key_hash : varchar
+  active : boolean
+}
+entity "measurements\n(секціонована за ts)" as m {
+  * sensor_id : integer <<PK, FK>>
+  * ts : timestamptz <<PK>>
+  --
+  value : double
+  is_valid : boolean
+  received_at : timestamptz
+}
+entity "measurements_hourly,\nmeasurements_daily" as agg {
+  * sensor_id : integer <<PK, FK>>
+  * bucket : timestamptz <<PK>>
+  --
+  min_value, max_value : double
+  sum_value : double
+  count : bigint
+}
+entity "rules" as rules {
+  * id : integer <<PK>>
+  --
+  name : varchar
+  * parameter_code : varchar <<FK>>
+  operator : enum
+  threshold : double
+  duration_minutes : integer
+  severity : enum
+  field_id : integer <<FK>>
+  crop_id : integer <<FK>>
+  enabled : boolean
+}
+entity "alerts" as alerts {
+  * id : integer <<PK>>
+  --
+  kind : enum
+  rule_id : integer <<FK>>
+  * sensor_id : integer <<FK>>
+  * field_id : integer <<FK>>
+  severity, status : enum
+  message : varchar
+  last_value : double
+  started_at, resolved_at : timestamptz
+}
+entity "recommendations" as rec {
+  * id : integer <<PK>>
+  --
+  * field_id : integer <<FK>>
+  trigger, status : enum
+  alert_id : integer <<FK>>
+  attempts : integer
+  context, response : jsonb
+  provider, model : varchar
+  prompt_tokens, completion_tokens : integer
+  latency_ms : integer
+  error : text
+  created_at, completed_at : timestamptz
+}
+entity "weather_cache" as wc {
+  * lat, lon : double <<PK>>
+  --
+  fetched_at : timestamptz
+  payload : jsonb
+}
+
+crops |o--o{ fields
+fields ||--o{ nodes
+nodes ||--o{ sensors
+parameters ||--o{ sensors
+sensors ||--o{ m
+sensors ||--o{ agg
+parameters ||--o{ rules
+fields |o--o{ rules
+crops |o--o{ rules
+rules |o--o{ alerts
+sensors ||--o{ alerts
+fields ||--o{ alerts
+fields ||--o{ rec
+alerts |o--o{ rec
+@enduml

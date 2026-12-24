@@ -1,0 +1,5 @@
+Index Scan using measurements_pkey on measurements  (cost=0.56..579.78 rows=143 width=17) (actual time=0.007..0.070 rows=144 loops=1)
+  Index Cond: ((sensor_id = '750'::smallint) AND (ts >= '2026-09-22 00:00:00+00'::timestamp with time zone) AND (ts < '2026-09-23 00:00:00+00'::timestamp with time zone))
+  Buffers: shared hit=149
+Planning Time: 0.042 ms
+Execution Time: 0.076 ms

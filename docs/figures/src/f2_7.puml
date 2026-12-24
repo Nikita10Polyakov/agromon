@@ -1,0 +1,45 @@
+@startuml
+!include _style.iuml
+skinparam defaultFontSize 14
+skinparam sequenceMessageAlign center
+hide footbox
+participant "worker" as WK
+database "PostgreSQL" as DB
+participant "WeatherService" as WS
+participant "Open-Meteo" as OM
+participant "LLMProvider\n(OpenAIProvider)" as LP
+participant "Сервіс\nгенеративного ШІ" as AI
+
+loop кожні 5 с
+  WK -> DB : вибрати заявки зі статусом «очікує»
+  DB --> WK : ідентифікатори заявок
+  WK -> DB : захопити заявку\n(FOR UPDATE SKIP LOCKED)
+  WK -> WS : прогноз для координат поля
+  WS -> DB : пошук у weather_cache
+  alt кеш актуальний
+    DB --> WS : прогноз
+  else кеш відсутній або застарів
+    WS -> OM : GET /v1/forecast
+    OM --> WS : прогноз
+    WS -> DB : зберегти в кеш
+  end
+  WS --> WK : прогноз F(f) або позначка відсутності
+  WK -> DB : агрегати за 7 діб, активні\nсповіщення, якість даних
+  DB --> WK : дані
+  WK -> WK : сформувати контекст C(f) (2.7)
+  WK -> LP : generate(C(f))
+  LP -> AI : POST /chat/completions\n(системна інструкція, C(f),\nJSON-схема, strict)
+  AI --> LP : відповідь, кількість токенів
+  LP -> LP : перевірити відповідь за схемою
+  alt відповідь коректна
+    LP --> WK : рекомендація, метадані
+    WK -> DB : статус «виконано», контекст,\nвідповідь, модель, токени, час
+  else тимчасова помилка (повторні спроби вичерпано)
+    LP --> WK : помилка
+    WK -> DB : спроба +1; після 3 - статус «помилка»
+  else відповідь не відповідає схемі
+    LP --> WK : помилка
+    WK -> DB : статус «помилка», відповідь не зберігається
+  end
+end
+@enduml

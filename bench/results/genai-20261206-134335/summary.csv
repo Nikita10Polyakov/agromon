@@ -1,0 +1,8 @@
+scenario,title,profile,repeat,field_id,sent,stored,duplicates,suspect,rejected,ingest_s,alert_detect_s,trigger,status,provider,model,queue_s,generation_s,total_s,prompt_tokens,completion_tokens,risk_level,expected_risk,risk_match,actions,numeric_rationale_share,forecast_in_context,suspect_share_context,error
+S1,Заморозок,nominal,1,6,32288,32288,0,0,0,0.72,0.27,alert,completed,openai,gpt-4o-mini-2024-07-18,0.5,5.05,5.54,5072,321,high,high,True,2,0.5,True,0.0,
+S2,Посуха (нестача вологи в ґрунті),nominal,1,7,32288,32288,0,0,0,0.67,0.26,alert,completed,openai,gpt-4o-mini-2024-07-18,3.06,3.72,6.77,5137,313,high,high,True,2,0.5,True,0.0,
+S3,Тривале зволоження листя,nominal,1,8,32288,32288,0,0,0,0.59,0.26,manual,completed,openai,gpt-4o-mini-2024-07-18,3.49,4.5,8.25,5045,378,high,medium/high,True,3,0.33,True,0.0,
+S4,"Заморозок, деградовані дані",degraded,1,9,31212,30659,553,77,0,0.6,0.26,alert,completed,openai,gpt-4o-mini-2024-07-18,4.2,3.8,7.99,5072,290,high,high,True,2,0.5,True,0.003,
+S5,"Заморозок, сильно деградовані дані",harsh,1,10,22593,21515,1078,246,0,0.46,0.26,alert,completed,openai,gpt-4o-mini-2024-07-18,4.1,3.19,7.28,5072,270,high,medium/high,True,2,1.0,True,0.011,
+S6,Контроль: без подій,nominal,1,11,32288,32288,0,0,0,0.62,,manual,completed,openai,gpt-4o-mini-2024-07-18,4.19,4.1,8.3,4645,296,medium,low/medium,True,2,1.0,True,0.0,
+S7,Контроль: сильно деградовані дані,harsh,1,12,21523,20563,960,218,0,0.44,,manual,completed,openai,gpt-4o-mini-2024-07-18,3.62,4.21,7.83,4645,388,high,low/medium,False,3,1.0,True,0.011,

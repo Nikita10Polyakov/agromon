@@ -1,0 +1,35 @@
+Finalize GroupAggregate  (cost=6239.42..6440.24 rows=728 width=30) (actual time=11.114..12.836 rows=56 loops=1)
+  Group Key: s.parameter_code, a.bucket
+  Buffers: shared hit=3290
+  ->  Gather Merge  (cost=6239.42..6409.30 rows=1456 width=62) (actual time=11.107..12.793 rows=104 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=3290
+        ->  Sort  (cost=5239.40..5241.22 rows=728 width=62) (actual time=4.527..4.529 rows=35 loops=3)
+              Sort Key: s.parameter_code, a.bucket
+              Sort Method: quicksort  Memory: 29kB
+              Buffers: shared hit=3290
+              Worker 0:  Sort Method: quicksort  Memory: 27kB
+              Worker 1:  Sort Method: quicksort  Memory: 27kB
+              ->  Partial HashAggregate  (cost=5195.69..5204.79 rows=728 width=62) (actual time=4.493..4.499 rows=35 loops=3)
+                    Group Key: s.parameter_code, a.bucket
+                    Batches: 1  Memory Usage: 57kB
+                    Buffers: shared hit=3258
+                    Worker 0:  Batches: 1  Memory Usage: 49kB
+                    Worker 1:  Batches: 1  Memory Usage: 49kB
+                    ->  Hash Join  (cost=93.00..5104.08 rows=9161 width=38) (actual time=2.540..3.767 rows=7467 loops=3)
+                          Hash Cond: (a.sensor_id = s.id)
+                          Buffers: shared hit=3258
+                          ->  Parallel Seq Scan on measurements_daily a  (cost=0.00..4987.00 rows=9161 width=28) (actual time=2.130..2.722 rows=7467 loops=3)
+                                Filter: ((bucket >= '2026-09-24 00:00:00+00'::timestamp with time zone) AND (bucket < '2026-10-01 00:00:00+00'::timestamp with time zone))
+                                Rows Removed by Filter: 89600
+                                Buffers: shared hit=3167
+                          ->  Hash  (cost=53.00..53.00 rows=3200 width=18) (actual time=0.388..0.389 rows=3200 loops=3)
+                                Buckets: 4096  Batches: 1  Memory Usage: 195kB
+                                Buffers: shared hit=63
+                                ->  Seq Scan on sensors s  (cost=0.00..53.00 rows=3200 width=18) (actual time=0.009..0.168 rows=3200 loops=3)
+                                      Buffers: shared hit=63
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.164 ms
+Execution Time: 12.874 ms

@@ -1,0 +1,10 @@
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "Liberation Serif"
+skinparam defaultFontSize 15
+skinparam dpi 200
+skinparam ArrowColor black
+skinparam roundcorner 0
+skinparam packageStyle rectangle
+skinparam nodesep 40
+skinparam ranksep 50

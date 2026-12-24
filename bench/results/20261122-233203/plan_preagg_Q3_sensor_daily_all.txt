@@ -1,0 +1,13 @@
+Sort  (cost=321.76..321.98 rows=90 width=40) (actual time=0.075..0.077 rows=90 loops=1)
+  Sort Key: bucket
+  Sort Method: quicksort  Memory: 30kB
+  Buffers: shared hit=93
+  ->  Bitmap Heap Scan on measurements_daily  (cost=5.57..318.84 rows=90 width=40) (actual time=0.015..0.067 rows=90 loops=1)
+        Recheck Cond: ((sensor_id = '2142'::smallint) AND (bucket >= '2026-07-03 00:00:00+00'::timestamp with time zone) AND (bucket < '2026-10-01 00:00:00+00'::timestamp with time zone))
+        Heap Blocks: exact=90
+        Buffers: shared hit=93
+        ->  Bitmap Index Scan on measurements_daily_pkey  (cost=0.00..5.55 rows=90 width=0) (actual time=0.007..0.007 rows=90 loops=1)
+              Index Cond: ((sensor_id = '2142'::smallint) AND (bucket >= '2026-07-03 00:00:00+00'::timestamp with time zone) AND (bucket < '2026-10-01 00:00:00+00'::timestamp with time zone))
+              Buffers: shared hit=3
+Planning Time: 0.034 ms
+Execution Time: 0.085 ms

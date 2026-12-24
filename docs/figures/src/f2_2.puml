@@ -1,0 +1,54 @@
+@startuml
+!include _style.iuml
+skinparam componentStyle uml2
+actor "Базова станція" as BS
+actor "Агроном,\nадміністратор" as U
+
+node "Процес api (FastAPI)" as API {
+  component "Програмний інтерфейс\n/api/v1, /docs" as REST
+  component "Панель агронома\n/ui (Jinja2, Chart.js)" as UI
+}
+node "Процес worker" as WK {
+  component "Періодичні задачі:\nправила, відсутність даних,\nчерга рекомендацій, секції" as JOBS
+}
+package "Модулі предметної логіки" {
+  component "catalog" as CAT
+  component "telemetry" as TEL
+  component "rules" as RUL
+  component "recommendations" as REC
+}
+package "integrations" {
+  interface "LLMProvider" as PLLM
+  interface "WeatherProvider" as PW
+  component "OpenAIProvider" as OAI
+  component "FakeProvider" as FAKE
+  component "OpenMeteoProvider" as OM
+}
+database "PostgreSQL 16" as DB
+cloud "Сервіс генеративного ШІ\n(Chat Completions)" as EXT_LLM
+cloud "Open-Meteo" as EXT_W
+
+BS --> REST : HTTPS, X-API-Key
+U --> REST
+U --> UI
+UI --> REST : вибірки рядів
+REST --> CAT
+REST --> TEL
+REST --> RUL
+REST --> REC
+TEL --> RUL : оцінювання після\nприймання
+JOBS --> RUL
+JOBS --> REC
+JOBS --> TEL : створення секцій
+REC --> PLLM
+REC --> PW
+OAI ..|> PLLM
+FAKE ..|> PLLM
+OM ..|> PW
+OAI --> EXT_LLM
+OM --> EXT_W
+CAT --> DB
+TEL --> DB
+RUL --> DB
+REC --> DB
+@enduml

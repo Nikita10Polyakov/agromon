@@ -1,0 +1,18 @@
+Sort  (cost=44851.64..44870.71 rows=7628 width=40) (actual time=11.180..11.183 rows=90 loops=1)
+  Sort Key: (date_trunc('day'::text, ts, 'UTC'::text))
+  Sort Method: quicksort  Memory: 30kB
+  Buffers: shared hit=13013
+  ->  HashAggregate  (cost=44245.33..44359.75 rows=7628 width=40) (actual time=11.143..11.170 rows=90 loops=1)
+        Group Key: date_trunc('day'::text, ts, 'UTC'::text)
+        Batches: 1  Memory Usage: 433kB
+        Buffers: shared hit=13013
+        ->  Bitmap Heap Scan on measurements  (cost=428.99..44084.13 rows=12896 width=16) (actual time=1.686..10.118 rows=12960 loops=1)
+              Recheck Cond: ((sensor_id = '2142'::smallint) AND (ts >= '2026-07-03 00:00:00+00'::timestamp with time zone) AND (ts < '2026-10-01 00:00:00+00'::timestamp with time zone))
+              Filter: is_valid
+              Heap Blocks: exact=12960
+              Buffers: shared hit=13013
+              ->  Bitmap Index Scan on measurements_pkey  (cost=0.00..425.77 rows=12896 width=0) (actual time=0.701..0.701 rows=12960 loops=1)
+                    Index Cond: ((sensor_id = '2142'::smallint) AND (ts >= '2026-07-03 00:00:00+00'::timestamp with time zone) AND (ts < '2026-10-01 00:00:00+00'::timestamp with time zone))
+                    Buffers: shared hit=53
+Planning Time: 0.066 ms
+Execution Time: 11.216 ms

@@ -1,0 +1,167 @@
+{
+  "config": {
+    "fields": 100,
+    "days": 90,
+    "write_days": 0.5,
+    "batch_size": 1000,
+    "runs": 30,
+    "warmup": 3,
+    "seed": 2026,
+    "end": "2026-10-01T00:00:00+00:00",
+    "variants": [
+      "plain",
+      "partitioned",
+      "preagg"
+    ]
+  },
+  "environment": {
+    "postgres": "PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "settings": {
+      "shared_buffers": "512MB",
+      "work_mem": "32MB",
+      "effective_cache_size": "4GB",
+      "max_parallel_workers": "8",
+      "max_parallel_workers_per_gather": "2",
+      "jit": "on"
+    },
+    "python": "3.12.16",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "cpu_count": 32,
+    "memory": "16248948 kB"
+  },
+  "results": [
+    {
+      "variant": "plain",
+      "rows": 41472000,
+      "bulk_load_s": 108.15110685399941,
+      "write_empty_rows_per_s": 146977,
+      "write_full_rows_per_s": 132043,
+      "storage_bytes": {
+        "raw_table": 2847694848,
+        "raw_indexes": 1724760064,
+        "total": 4572454912
+      },
+      "queries": {
+        "Q1_sensor_raw_1d": {
+          "median_ms": 0.582,
+          "p95_ms": 0.851,
+          "min_ms": 0.306
+        },
+        "Q2_sensor_hourly_7d": {
+          "median_ms": 1.493,
+          "p95_ms": 2.002,
+          "min_ms": 1.223
+        },
+        "Q3_sensor_daily_all": {
+          "median_ms": 27.413,
+          "p95_ms": 44.455,
+          "min_ms": 15.922
+        },
+        "Q4_field_param_daily_30d": {
+          "median_ms": 15.668,
+          "p95_ms": 21.459,
+          "min_ms": 8.767
+        },
+        "Q5_enterprise_daily_7d": {
+          "median_ms": 1051.056,
+          "p95_ms": 1077.349,
+          "min_ms": 669.206
+        },
+        "Q6_field_state": {
+          "median_ms": 0.303,
+          "p95_ms": 0.384,
+          "min_ms": 0.14
+        }
+      }
+    },
+    {
+      "variant": "partitioned",
+      "rows": 41472000,
+      "bulk_load_s": 105.22078968499954,
+      "write_empty_rows_per_s": 142116,
+      "write_full_rows_per_s": 132035,
+      "storage_bytes": {
+        "raw_table": 2847776768,
+        "raw_indexes": 1721876480,
+        "total": 4569653248
+      },
+      "queries": {
+        "Q1_sensor_raw_1d": {
+          "median_ms": 0.505,
+          "p95_ms": 0.547,
+          "min_ms": 0.278
+        },
+        "Q2_sensor_hourly_7d": {
+          "median_ms": 1.14,
+          "p95_ms": 1.32,
+          "min_ms": 0.991
+        },
+        "Q3_sensor_daily_all": {
+          "median_ms": 27.563,
+          "p95_ms": 37.755,
+          "min_ms": 17.579
+        },
+        "Q4_field_param_daily_30d": {
+          "median_ms": 16.075,
+          "p95_ms": 19.875,
+          "min_ms": 9.308
+        },
+        "Q5_enterprise_daily_7d": {
+          "median_ms": 846.875,
+          "p95_ms": 870.366,
+          "min_ms": 820.112
+        },
+        "Q6_field_state": {
+          "median_ms": 0.765,
+          "p95_ms": 1.418,
+          "min_ms": 0.316
+        }
+      }
+    },
+    {
+      "variant": "preagg",
+      "rows": 41472000,
+      "bulk_load_s": 185.56054643900006,
+      "write_empty_rows_per_s": 77535,
+      "write_full_rows_per_s": 69443,
+      "storage_bytes": {
+        "raw_table": 2847776768,
+        "raw_indexes": 1721876480,
+        "aggregates": 820174848,
+        "total": 5389828096
+      },
+      "queries": {
+        "Q1_sensor_raw_1d": {
+          "median_ms": 0.7,
+          "p95_ms": 0.909,
+          "min_ms": 0.462
+        },
+        "Q2_sensor_hourly_7d": {
+          "median_ms": 0.344,
+          "p95_ms": 0.406,
+          "min_ms": 0.279
+        },
+        "Q3_sensor_daily_all": {
+          "median_ms": 0.457,
+          "p95_ms": 0.696,
+          "min_ms": 0.264
+        },
+        "Q4_field_param_daily_30d": {
+          "median_ms": 0.204,
+          "p95_ms": 0.49,
+          "min_ms": 0.171
+        },
+        "Q5_enterprise_daily_7d": {
+          "median_ms": 13.947,
+          "p95_ms": 14.714,
+          "min_ms": 12.12
+        },
+        "Q6_field_state": {
+          "median_ms": 0.694,
+          "p95_ms": 0.78,
+          "min_ms": 0.358
+        }
+      }
+    }
+  ]
+}

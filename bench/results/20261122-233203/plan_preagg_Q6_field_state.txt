@@ -1,0 +1,37 @@
+Sort  (cost=216.31..216.39 rows=32 width=20) (actual time=0.296..0.298 rows=32 loops=1)
+  Sort Key: s.id
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=580
+  ->  Nested Loop Left Join  (cost=6.44..215.51 rows=32 width=20) (actual time=0.019..0.292 rows=32 loops=1)
+        Buffers: shared hit=580
+        ->  Bitmap Heap Scan on sensors s  (cost=4.53..26.71 rows=32 width=4) (actual time=0.005..0.007 rows=32 loops=1)
+              Recheck Cond: (field_id = '63'::smallint)
+              Heap Blocks: exact=2
+              Buffers: shared hit=4
+              ->  Bitmap Index Scan on sensors_field_id_parameter_code_idx  (cost=0.00..4.52 rows=32 width=0) (actual time=0.003..0.004 rows=32 loops=1)
+                    Index Cond: (field_id = '63'::smallint)
+                    Buffers: shared hit=2
+        ->  Limit  (cost=1.91..5.89 rows=1 width=16) (actual time=0.009..0.009 rows=1 loops=32)
+              Buffers: shared hit=576
+              ->  Merge Append  (cost=1.91..51892.74 rows=13032 width=16) (actual time=0.009..0.009 rows=1 loops=32)
+                    Sort Key: measurements.ts DESC
+                    Buffers: shared hit=576
+                    ->  Index Scan Backward using measurements_p2026_07_pkey on measurements_p2026_07 measurements_1  (cost=0.43..16556.58 rows=4176 width=16) (actual time=0.002..0.002 rows=1 loops=32)
+                          Index Cond: (sensor_id = s.id)
+                          Buffers: shared hit=128
+                    ->  Index Scan Backward using measurements_p2026_08_pkey on measurements_p2026_08 measurements_2  (cost=0.43..17697.86 rows=4464 width=16) (actual time=0.002..0.002 rows=1 loops=32)
+                          Index Cond: (sensor_id = s.id)
+                          Buffers: shared hit=128
+                    ->  Index Scan Backward using measurements_p2026_09_pkey on measurements_p2026_09 measurements_3  (cost=0.43..17124.02 rows=4319 width=16) (actual time=0.002..0.002 rows=1 loops=32)
+                          Index Cond: (sensor_id = s.id)
+                          Buffers: shared hit=128
+                    ->  Index Scan Backward using measurements_p2026_10_pkey on measurements_p2026_10 measurements_4  (cost=0.42..289.62 rows=72 width=16) (actual time=0.001..0.001 rows=1 loops=32)
+                          Index Cond: (sensor_id = s.id)
+                          Buffers: shared hit=128
+                    ->  Index Scan Backward using measurements_default_pkey on measurements_default measurements_5  (cost=0.12..8.14 rows=1 width=16) (actual time=0.000..0.000 rows=0 loops=32)
+                          Index Cond: (sensor_id = s.id)
+                          Buffers: shared hit=64
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.118 ms
+Execution Time: 0.312 ms

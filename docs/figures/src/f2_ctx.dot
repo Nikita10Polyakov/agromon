@@ -1,0 +1,44 @@
+// UML-діаграма компонентів: контекст серверної частини системи агромоніторингу
+digraph ctx {
+  graph [rankdir=TB, splines=spline, nodesep=0.45, ranksep=0.5, fontname="Liberation Serif", pad=0.15];
+  node  [fontname="Liberation Serif", fontsize=13];
+  edge  [fontname="Liberation Serif", fontsize=11.5];
+
+  bs   [shape=box3d, label=<<font point-size="11">«device»</font><br/>Базова станція поля>];
+  adm  [shape=box, style=rounded, label=<<font point-size="11">«actor»</font><br/>Адміністратор>];
+  agr  [shape=box, style=rounded, label=<<font point-size="11">«actor»</font><br/>Агроном>];
+
+  i_tel [shape=plaintext, label=<◯ API приймання телеметрії>];
+  i_api [shape=plaintext, label=<◯ API вибірок і керування>];
+  i_ui  [shape=plaintext, label=<◯ Панель агронома>];
+
+  sys [shape=component, margin="0.3,0.15", label=<
+    <table border="0" cellspacing="2">
+      <tr><td><font point-size="11">«component»</font></td></tr>
+      <tr><td><b>Серверна частина інформаційно-аналітичної<br/>системи агромоніторингу</b></td></tr>
+      <tr><td align="left"><font point-size="12">приймання і валідація телеметрії · агрегація часових рядів<br/>порогові правила і сповіщення · формування рекомендацій</font></td></tr>
+    </table>>];
+
+  i_llm [shape=plaintext, label=<◯ Chat Completions API>];
+  i_wth [shape=plaintext, label=<◯ Forecast API>];
+  llm [shape=component, label=<<font point-size="11">«external system»</font><br/>Сервіс генеративного ШІ>];
+  wth [shape=component, label=<<font point-size="11">«external system»</font><br/>Метеорологічний сервіс Open-Meteo>];
+
+  {rank=same; bs; adm; agr;}
+  {rank=same; i_tel; i_api; i_ui;}
+  {rank=same; i_llm; i_wth;}
+  {rank=same; llm; wth;}
+
+  bs  -> i_tel [style=dashed, arrowhead=vee, label=<  пакети вимірювань<br/>  (ключ станції)>];
+  adm -> i_api [style=dashed, arrowhead=vee, label=<  довідники,<br/>  правила>];
+  agr -> i_api [style=dashed, arrowhead=vee, label=<  вибірки, запит<br/>  рекомендації>];
+  agr -> i_ui  [style=dashed, arrowhead=vee, label=<  перегляд>];
+  i_tel -> sys [arrowhead=none, weight=4];
+  i_api -> sys [arrowhead=none, weight=4];
+  i_ui  -> sys [arrowhead=none, weight=4];
+
+  sys -> i_llm [style=dashed, arrowhead=vee, label=<  контекст C(f) /<br/>  відповідь за JSON-схемою>];
+  sys -> i_wth [style=dashed, arrowhead=vee, label=<  координати поля /<br/>  прогноз>];
+  i_llm -> llm [arrowhead=none, weight=4];
+  i_wth -> wth [arrowhead=none, weight=4];
+}

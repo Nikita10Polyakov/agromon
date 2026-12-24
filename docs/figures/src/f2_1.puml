@@ -1,0 +1,42 @@
+@startuml
+!include _style.iuml
+left to right direction
+skinparam actorStyle default
+actor "Агроном" as A
+actor "Адміністратор" as Adm
+actor "Базова станція\nполя" as BS
+actor "Планувальник\n(worker)" as Sch
+actor "Сервіс\nгенеративного ШІ" as LLM
+actor "Метеорологічний\nсервіс" as W
+
+rectangle "Серверна частина системи агромоніторингу" {
+  usecase "Переглянути стан поля\nі часові ряди (ФВ.5)" as U5
+  usecase "Переглянути сповіщення (ФВ.7)" as U7v
+  usecase "Запросити рекомендацію (ФВ.9)" as U9
+  usecase "Вести довідники: поля, вузли,\nдатчики, параметри (ФВ.1)" as U1
+  usecase "Керувати пороговими\nправилами (ФВ.6)" as U6
+  usecase "Передати пакет\nтелеметрії (ФВ.2)" as U2
+  usecase "Перевірити вимірювання\n(ФВ.3)" as U3
+  usecase "Зберегти та агрегувати\n(ФВ.4)" as U4
+  usecase "Оцінити правила, сформувати\nсповіщення (ФВ.7)" as U7
+  usecase "Виявити відсутність\nданих (ФВ.7)" as UND
+  usecase "Сформувати рекомендацію\n(ФВ.9)" as UR
+  usecase "Отримати прогноз\nпогоди (ФВ.8)" as U8
+}
+A --> U5
+A --> U7v
+A --> U9
+Adm --> U1
+Adm --> U6
+BS --> U2
+U2 ..> U3 : <<include>>
+U2 ..> U4 : <<include>>
+U2 ..> U7 : <<include>>
+Sch --> U7
+Sch --> UND
+Sch --> UR
+UR ..> U8 : <<include>>
+U9 ..> UR : <<include>>
+UR --> LLM
+U8 --> W
+@enduml

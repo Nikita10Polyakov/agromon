@@ -1,0 +1,41 @@
+digraph G {
+  graph [rankdir=TB, fontname="Liberation Serif", fontsize=15, nodesep=0.35, ranksep=0.55, dpi=200, newrank=true];
+  node  [fontname="Liberation Serif", fontsize=15, shape=box3d, style=filled, fillcolor="#f7f7f7"];
+  edge  [fontname="Liberation Serif", fontsize=13, arrowsize=0.8];
+
+  BS [label="Базова станція поля"];
+  BR [label="Браузер агронома"];
+
+  subgraph cluster_host {
+    label=<<b>Хост із Docker Engine</b>>; style=solid; margin=18;
+    SIM [label=<Контейнер simulator<br/>(профіль sim)<br/><i>agromon.simulator live</i>>];
+    API [label=<Контейнер api<br/><i>HTTP API, панель /ui</i>>];
+    MIG [label=<Контейнер migrate<br/>(одноразовий)<br/><i>alembic upgrade; cli seed</i>>];
+    WK  [label=<Контейнер worker<br/><i>agromon.worker</i>>];
+    ENV [label=".env: провайдер і ключ\nсервісу ШІ", shape=note];
+    subgraph cluster_db { label=<<b>Контейнер db (postgres:16)</b>>; margin=12;
+      PG [label="PostgreSQL\nagromon,\nagromon_test", shape=cylinder];
+    }
+    VOL [label="Том pgdata", shape=folder];
+  }
+  LLM [label="Сервіс\nгенеративного ШІ", shape=ellipse, style=dashed];
+  W   [label="Open-Meteo", shape=ellipse, style=dashed];
+
+  {rank=same; BS; BR;}
+  {rank=same; SIM; API; ENV;}
+  {rank=same; MIG; WK;}
+  {rank=same; LLM; W; VOL;}
+
+  BS -> API [label="HTTPS :8000"];
+  BR -> API [label="HTTP :8000"];
+  SIM -> API [label="HTTP :8000"];
+  ENV -> API [style=dashed, arrowhead=open];
+  ENV -> WK  [style=dashed, arrowhead=open];
+  API -> PG [label="TCP 5432"];
+  MIG -> PG [label="TCP 5432"];
+  WK  -> PG [label="TCP 5432"];
+  PG -> VOL [arrowhead=none];
+  WK -> LLM [label="HTTPS"];
+  WK -> W [label="HTTPS"];
+  API -> MIG [style=invis];
+}

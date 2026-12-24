@@ -1,0 +1,76 @@
+// UML-діаграма діяльності: інформаційні потоки серверної частини
+digraph flows {
+  graph [rankdir=TB, newrank=true, nodesep=0.22, ranksep=0.32, fontname="Liberation Serif", pad=0.15, compound=true];
+  node  [fontname="Liberation Serif", fontsize=12, shape=box, style=rounded, margin="0.12,0.05"];
+  edge  [fontname="Liberation Serif", fontsize=11, arrowhead=vee, arrowsize=0.7];
+
+  subgraph cluster_in {
+    label=<<b>Потік приймання</b>>; style=solid; fontsize=13; margin=10;
+    s1 [shape=circle, style=filled, fillcolor=black, width=0.18, label="", xlabel="пакет"];
+    a1 [label=<Перевірити ключ станції,<br/>структуру і розмір пакета>];
+    d1 [shape=diamond, style="", label="", width=0.35, height=0.35];
+    rj [label=<Відхилити пакет<br/>(401, 413, 422)>];
+    e1 [shape=doublecircle, style=filled, fillcolor=black, width=0.1, label=""];
+    a2 [label=<Оцінити ознаку якості<br/>кожного вимірювання>];
+    a3 [label=<Записати нові вимірювання,<br/>оновити агрегати і t<sub>last</sub><br/>(одна транзакція)>];
+    a4 [label=<Повернути станції<br/>результат обробки>];
+    e1b [shape=doublecircle, style=filled, fillcolor=black, width=0.1, label=""];
+  }
+
+  subgraph cluster_det {
+    label=<<b>Потік виявлення</b>>; style=solid; fontsize=13; margin=10;
+    s2 [shape=circle, style=filled, fillcolor=black, width=0.18, label="", xlabel="планувальник"];
+    b1 [label=<Оцінити порогові правила<br/>для датчиків>];
+    d2 [shape=diamond, style="", label=<умова<br/>утримується<br/>протягом τ?>, fontsize=11, margin=0];
+    d3 [shape=diamond, style="", label=<активне<br/>сповіщення<br/>існує?>, fontsize=11, margin=0];
+    d5 [shape=diamond, style="", label=<активне<br/>сповіщення<br/>існує?>, fontsize=11, margin=0];
+    b2 [label=<Оновити останнє<br/>значення>];
+    b3 [label=<Створити<br/>сповіщення>];
+    b4 [label=<Закрити<br/>сповіщення>];
+    d4 [shape=diamond, style="", label=<рівень<br/>критичний?>, fontsize=11, margin="0.05,0.02", width=1.4, height=0.9];
+    m1 [shape=diamond, style="", label="", width=0.3, height=0.3];
+    e2 [shape=doublecircle, style=filled, fillcolor=black, width=0.1, label=""];
+  }
+
+  subgraph cluster_rec {
+    label=<<b>Потік рекомендацій</b>>; style=solid; fontsize=13; margin=10;
+    s3 [shape=circle, style=filled, fillcolor=black, width=0.18, label="", xlabel="запит агронома"];
+    d6 [shape=diamond, style="", label=<заявка за<br/>полем за 60 хв<br/>уже є?>, fontsize=11, margin=0];
+    c1 [label=<Поставити заявку<br/>в чергу>];
+    c2 [label=<Сформувати контекст C(f):<br/>агрегати, сповіщення,<br/>якість даних, прогноз>];
+    c3 [label=<Звернутися до генеративної<br/>моделі (тайм-аут, повторні<br/>спроби, запобіжник)>];
+    d7 [shape=diamond, style="", label=<відповідь<br/>відповідає<br/>схемі?>, fontsize=11, margin=0];
+    c4 [label=<Зберегти<br/>рекомендацію>];
+    c5 [label=<Позначити заявку<br/>як помилкову>];
+    e3 [shape=doublecircle, style=filled, fillcolor=black, width=0.1, label=""];
+  }
+
+  s1 -> a1 -> d1;
+  d1 -> rj [label=" [ні]"]; rj -> e1;
+  d1 -> a2 [label=" [так]"];
+  a2 -> a3 -> a4 -> e1b;
+  a3 -> b1 [label=<датчики<br/>пакета>, constraint=false];
+  s2 -> b1 -> d2;
+  d2 -> d3 [label=" [так]"];
+  d2 -> d5 [label=" [ні]"];
+  d3 -> b2 [label=" [так]"];
+  d3 -> b3 [label=" [ні]"];
+  d5 -> b4 [taillabel="[так] ", labeldistance=2.5, labelangle=35];
+  d5 -> m1 [label=" [ні]"];
+  b3 -> d4;
+  d4 -> d6 [taillabel="[так] ", labeldistance=2.2, labelangle=-30, constraint=false];
+  d4 -> m1 [label=" [ні]"];
+  b2 -> m1; b4 -> m1; m1 -> e2;
+  d6 -> e3 [label=" [так]", constraint=false];
+  d6 -> c1 [label=" [ні]"];
+  s3 -> c1;
+  c1 -> c2 -> c3 -> d7;
+  d7 -> c4 [label=" [так]"];
+  d7 -> c5 [label=" [ні]"];
+  c4 -> e3; c5 -> e3;
+
+  {rank=same; s1; s2; s3;}
+  {rank=same; a1; b1;}
+  {rank=same; d4; d6;}
+  {rank=same; b2; b3; b4;}
+}
