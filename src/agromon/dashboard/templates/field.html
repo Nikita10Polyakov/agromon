@@ -1,0 +1,465 @@
+{% extends "base.html" %}
+{% block title %}{{ field.name }} - агромоніторинг{% endblock %}
+
+{% block style %}
+    .page-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;
+      margin-bottom: 28px; }
+    .chips { display: flex; gap: 10px; flex-wrap: wrap; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--card); border-radius: 999px;
+      padding: 11px 18px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+    .chip svg { width: 18px; height: 18px; }
+
+    .grid { display: grid; grid-template-columns: var(--cols);
+      gap: var(--gap); align-items: stretch; }
+    .stack { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+    .stack > .card:last-child { flex: 1; }
+
+    /* поточний показник */
+    .metric { background: var(--soft); border-radius: var(--r-md); padding: 18px 20px; }
+    .metric.alerting { background: var(--red-soft); }
+    .metric-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .metric-name { font-weight: 700; font-size: 14px; }
+    .metric-value { font-size: 44px; font-weight: 700; letter-spacing: -1.2px; line-height: 1.1; margin: 14px 0 16px;
+      font-variant-numeric: tabular-nums; }
+    .metric.alerting .metric-value { color: var(--red); }
+    .metric-value small { font-size: 20px; font-weight: 600; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+    .metric-range { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .metric-range div { background: var(--card); border-radius: 12px; padding: 8px 10px; }
+    .metric-range span { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+    .metric-range b { font-size: 15px; font-variant-numeric: tabular-nums; }
+    .metric-foot { font-size: 12.5px; color: var(--muted); margin-top: 12px; }
+
+    .stat-value { font-size: 30px; font-weight: 700; letter-spacing: -.6px; line-height: 1.1;
+      font-variant-numeric: tabular-nums; }
+    .stat-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
+    .stat-label { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+
+    /* графік */
+    .chart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 16px; }
+    .chart-title { display: flex; align-items: center; gap: 12px; font-weight: 700; }
+    .round-ico { width: 44px; height: 44px; border-radius: 50%; background: var(--soft); display: grid; place-items: center;
+      color: var(--ink-2); flex: none; }
+    .round-ico svg { width: 20px; height: 20px; }
+    select { font: inherit; font-weight: 600; font-size: 14px; color: var(--ink); background-color: var(--soft);
+      border: 0; border-radius: 999px; padding: 10px 38px 10px 16px; appearance: none; cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23111214' stroke-width='1.8'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center; }
+    .seg { display: inline-flex; background: var(--soft); border-radius: 999px; padding: 4px; }
+    .seg button { font: inherit; font-size: 13.5px; font-weight: 600; border: 0; background: transparent; color: var(--ink-2);
+      padding: 8px 16px; border-radius: 999px; cursor: pointer; }
+    .seg button.on { background: var(--green); color: #fff; }
+    .chart-box { position: relative; height: 320px; margin-top: 14px; }
+    .chart-note { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+
+    /* таблиця параметрів */
+    .grid, .lower { --cols: minmax(250px, 1fr) minmax(0, 1.6fr) minmax(260px, 1fr); }
+    /* нижній ряд використовує ті самі колонки, що й верхній, тому краї карток збігаються */
+    .lower { display: grid; grid-template-columns: var(--cols); gap: var(--gap); margin-top: var(--gap); }
+    .lower > .wide { grid-column: 1 / 3; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+    th { text-align: left; font-weight: 600; color: var(--muted); font-size: 13px; padding: 0 10px 10px; white-space: nowrap; }
+    td { padding: 10px 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover td, tbody tr.selected td { background: var(--soft); }
+    tbody tr td:first-child { border-radius: 14px 0 0 14px; }
+    tbody tr td:last-child { border-radius: 0 14px 14px 0; }
+    .pname { display: flex; align-items: center; gap: 12px; font-weight: 700; }
+    .pname small { display: block; font-weight: 600; color: var(--muted); font-size: 12px; }
+    .p-ico { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 12px;
+      font-weight: 800; background: var(--green-soft); color: var(--green-dark); flex: none; }
+    .p-ico.alert { background: var(--red-soft); color: var(--red); }
+    .status { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+    .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--mint); }
+    .status.alert::before { background: var(--red); }
+    .status.stale::before, .status.nodata::before { background: var(--amber); }
+    .table-wrap { overflow-x: auto; }
+
+    /* сповіщення: висота картки дорівнює висоті таблиці, вміст прокручується */
+    .side-scroll { display: flex; flex-direction: column; height: 0; min-height: 100%; }
+    .side-scroll .scroll { flex: 1; min-height: 0; overflow-y: auto; margin-right: -12px; padding-right: 12px;
+      scrollbar-width: thin; scrollbar-color: #cfcfd4 transparent; }
+    .alert-item { background: var(--soft); border-radius: var(--r-sm); padding: 14px 16px; margin-bottom: 10px; }
+    .alert-item.critical { background: var(--red-soft); }
+    .alert-item.warning { background: var(--amber-soft); }
+    .alert-item .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; }
+    .alert-item .body { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+    .alert-item .when { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .empty { background: var(--soft); border-radius: var(--r-sm); padding: 18px; color: var(--muted); font-size: 14px; }
+    .history { font-size: 13px; color: var(--ink-2); margin: 14px 0 0; padding: 0; list-style: none; }
+    .history li { padding: 6px 0; border-top: 1px solid var(--line); }
+
+    /* рекомендація */
+    .risk { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .rec-summary { font-size: 14px; color: var(--ink-2); margin: 10px 0 0; }
+    .rec-card { margin-top: var(--gap); }
+    .actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+    .actions li { background: var(--soft); border-radius: var(--r-md); padding: 16px 18px; }
+    .actions .what { font-weight: 700; margin-top: 10px; }
+    .actions .why { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .rec-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    .rec-meta div { background: var(--soft); border-radius: var(--r-md); padding: 14px 18px; font-size: 14px; }
+    .rec-meta b { display: block; font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+    .rec-foot { font-size: 12.5px; color: var(--muted); margin-top: 14px; }
+    .bar { height: 10px; border-radius: 999px; background: var(--soft); margin-top: 18px; overflow: hidden; }
+    .bar span { display: block; height: 100%; border-radius: 999px; background: var(--green); }
+    .bar-legend { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .mini { display: flex; gap: 12px; align-items: center; background: var(--soft); border-radius: var(--r-md);
+      padding: 12px 14px; margin-top: 16px; font-size: 13.5px; line-height: 1.35; }
+    .mini-ico { width: 38px; height: 38px; border-radius: 50%; background: var(--red); color: #fff; display: grid;
+      place-items: center; flex: none; }
+    .mini-ico svg { width: 18px; height: 18px; }
+    .pending { font-size: 13px; font-weight: 600; color: var(--blue); margin: 10px 0 0; }
+
+    @media (max-width: 1250px) {
+      .grid { grid-template-columns: 1fr 1fr; } .grid > .center { grid-column: 1 / -1; order: 3; }
+      .lower { grid-template-columns: 1fr; } .lower > .wide { grid-column: auto; } .rec-meta { grid-template-columns: 1fr; }
+      .side-scroll { height: auto; min-height: 0; max-height: 560px; }
+    }
+    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+{% endblock %}
+
+{% macro arrow(href) %}
+  <a class="arrow" href="{{ href }}" aria-label="Перейти">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"/></svg>
+  </a>
+{% endmacro %}
+
+{% block content %}
+{% set first = (cards|selectattr("code", "equalto", "air_temperature")|first) or (cards|first) %}
+<div class="page-head">
+  <h1>{{ field.name }}, <span class="light">{{ field.crop.name if field.crop else "культуру не вказано" }}</span></h1>
+  <div class="chips">
+    <span class="chip">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+      {{ "%.3f"|format(field.latitude) }}, {{ "%.3f"|format(field.longitude) }}{% if field.area_ha %} · {{ "%.0f"|format(field.area_ha) }} га{% endif %} · вузлів: {{ field.nodes|length }}
+    </span>
+    <span class="chip">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+      {{ now|local_time }}
+    </span>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="stack">
+    <section class="card">
+      <div class="card-head">
+        <div><p class="card-title">Поточний показник</p><div class="card-sub">Середнє за вузлами поля</div></div>
+        {{ arrow("#chart-card") }}
+      </div>
+      {% set al = first and first.code in alert_params %}
+      <div class="metric {% if al %}alerting{% endif %}" id="hero">
+        <div class="metric-top">
+          <span class="metric-name" id="hero-name">{{ first.name if first else "Немає даних" }}</span>
+          <span class="pill {{ 'red' if al else 'green' }}" id="hero-status">{{ "сповіщення" if al else "норма" }}</span>
+        </div>
+        <div class="metric-value" id="hero-value">
+          {% if first and first.value is not none %}{{ "%.1f"|format(first.value) }}<small>{{ first.unit }}</small>{% else %}-{% endif %}
+        </div>
+        <div class="metric-range">
+          <div><span>мін</span><b id="hero-min">{{ "%.1f"|format(first.spread[0]) if first and first.spread else "-" }}</b></div>
+          <div><span>макс</span><b id="hero-max">{{ "%.1f"|format(first.spread[1]) if first and first.spread else "-" }}</b></div>
+          <div><span>датчики</span><b id="hero-sens">{{ "%d/%d"|format(first.fresh, first.sensors) if first else "-" }}</b></div>
+        </div>
+        <div class="metric-foot" id="hero-age">{{ "оновлено " ~ (first.last_ts|age) if first else "" }}</div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="stat-label">Якість даних</div>
+      <div class="stat-row">
+        <div class="stat-value">{% if quality is not none %}{{ "%.0f"|format(quality * 100) }}%{% else %}-{% endif %}</div>
+        <span class="pill {{ 'green' if quality and quality >= 0.95 else 'amber' }}">
+          {{ cards|sum(attribute="fresh") }}/{{ cards|sum(attribute="sensors") }} датчиків
+        </span>
+      </div>
+      <div class="card-sub">частка датчиків з валідним вимірюванням за останні {{ fresh_minutes }} хв</div>
+      <div class="bar"><span style="width: {{ ((quality or 0) * 100)|round(1) }}%"></span></div>
+      <div class="bar-legend"><span>0%</span><span>100%</span></div>
+    </section>
+  </div>
+
+  <section class="card center" id="chart-card">
+    <div class="chart-head">
+      <div class="chart-title">
+        <span class="round-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3.5-4 3 2.5L19 8"/></svg></span>
+        Динаміка показника
+      </div>
+      <div class="seg" id="period">
+        <button data-hours="24">24 год</button>
+        <button data-hours="168" class="on">7 діб</button>
+        <button data-hours="720">30 діб</button>
+        <button data-hours="2160">90 діб</button>
+      </div>
+    </div>
+    <select id="param" aria-label="Параметр"></select>
+    <div class="chart-box"><canvas id="chart"></canvas></div>
+    <div class="chart-note" id="note"></div>
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head">
+        <div><p class="card-title">Рівень ризику</p><div class="card-sub">За останньою рекомендацією</div></div>
+        {{ arrow("#rec-card") }}
+      </div>
+      {% if rec and rec.response %}
+        {% set r = rec.response %}
+        {% set rc = {"high": "red", "medium": "amber", "low": "green"}.get(r.risk_level, "grey") %}
+        <div class="risk">
+          <span class="stat-value" style="color: var(--{{ rc if rc != 'grey' else 'ink' }})">{{ RISK_TEXT.get(r.risk_level, r.risk_level)|capitalize }}</span>
+          <span class="pill {{ rc }}">дій: {{ r.actions|length }}</span>
+        </div>
+        <p class="rec-summary">{{ r.summary }}</p>
+      {% else %}
+        <div class="stat-value">-</div>
+        <p class="rec-summary">Рекомендацій ще немає.</p>
+      {% endif %}
+      {% if pending %}<p class="pending">● формується нова рекомендація</p>{% endif %}
+    </section>
+    <section class="card">
+      <div class="stat-label">Активні сповіщення</div>
+      <div class="stat-row">
+        <div class="stat-value">{{ active_alerts|length }}</div>
+        {% set crit = active_alerts|selectattr("severity", "equalto", "critical")|list|length %}
+        {% if crit %}<span class="pill red">критичних: {{ crit }}</span>{% elif active_alerts %}<span class="pill amber">попередження</span>{% else %}<span class="pill green">норма</span>{% endif %}
+      </div>
+      <div class="card-sub">за пороговими правилами та контролем надходження даних</div>
+      {% if active_alerts %}
+        {% set last = active_alerts|sort(attribute="started_at", reverse=True)|first %}
+        <div class="mini">
+          <span class="mini-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>
+          <div><b>{{ "Немає даних" if last.kind == "no_data" else last.message.split(":")[0] }}</b><br><span class="muted">останнє · {{ last.started_at|age }}</span></div>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<div class="lower">
+  <section class="card wide">
+    <div class="card-head">
+      <div><p class="card-title">Показники поля</p><div class="card-sub">Останні вимірювання датчиків · рядок відкриває графік</div></div>
+      {{ arrow("/api/v1/fields/" ~ field.id ~ "/state") }}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Параметр</th><th>Значення</th><th>Діапазон</th><th>Датчики</th><th>Оновлено</th><th>Стан</th></tr></thead>
+        <tbody>
+        {% for c in cards %}
+          {% set st = "alert" if c.code in alert_params else ("nodata" if c.code in nodata_params else ("stale" if c.fresh < c.sensors else "")) %}
+          <tr data-param="{{ c.code }}">
+            <td><div class="pname"><span class="p-ico {{ 'alert' if st == 'alert' }}">{{ c.name[:2] }}</span>
+              <div>{{ c.name }}<small>{{ c.unit }}</small></div></div></td>
+            <td><b>{% if c.value is not none %}{{ "%.1f"|format(c.value) }} {{ c.unit }}{% else %}-{% endif %}</b></td>
+            <td>{% if c.spread %}{{ "%.1f"|format(c.spread[0]) }} ... {{ "%.1f"|format(c.spread[1]) }}{% else %}-{% endif %}</td>
+            <td>{{ c.fresh }}/{{ c.sensors }}</td>
+            <td class="muted">{{ c.last_ts|age }}</td>
+            <td><span class="status {{ st }}">{{ "сповіщення" if st == "alert" else "немає даних" if st == "nodata" else "неповні дані" if st == "stale" else "норма" }}</span></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="muted">Датчики поля ще не надсилали даних.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card side-scroll" id="alerts-card">
+    <div class="card-head">
+      <div><p class="card-title">Сповіщення</p><div class="card-sub">Активні, найкритичніші зверху</div></div>
+      {{ arrow("/api/v1/alerts?field_id=" ~ field.id) }}
+    </div>
+    <div class="scroll">
+    {% for a in active_alerts %}
+      <div class="alert-item {{ a.severity }}">
+        <div class="head">
+          <span>{{ "Немає даних" if a.kind == "no_data" else a.message.split(":")[0] }}</span>
+          <span class="pill {{ 'red' if a.severity == 'critical' else 'amber' if a.severity == 'warning' else 'blue' }}">{{ SEVERITY_TEXT.get(a.severity, a.severity) }}</span>
+        </div>
+        <div class="body">{{ a.message if a.kind == "no_data" else a.message.split(": ", 1)[-1] }}</div>
+        <div class="when">з {{ a.started_at|local_time }} · {{ a.started_at|age }}</div>
+      </div>
+    {% else %}
+      <div class="empty">Критичних станів не виявлено.</div>
+    {% endfor %}
+    {% if recent_alerts %}
+      <ul class="history">
+        {% for a in recent_alerts %}
+          <li>{{ a.message.split(":")[0] }} <span class="muted">· {{ a.started_at|local_time("%d.%m %H:%M") }} - {{ a.resolved_at|local_time("%d.%m %H:%M") }}</span></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    </div>
+  </section>
+</div>
+
+<section class="card rec-card" id="rec-card">
+  <div class="card-head">
+    <div><p class="card-title">Рекомендація агроному</p>
+      <div class="card-sub">{% if rec %}{{ rec.completed_at|local_time }} · {{ "за сповіщенням" if rec.trigger == "alert" else "за запитом" }} · {{ rec.provider }}/{{ rec.model }}{% if rec.latency_ms %} · {{ rec.latency_ms }} мс{% endif %}{% else %}ще не формувалася{% endif %}</div>
+    </div>
+    {% if rec %}{{ arrow("/api/v1/recommendations/" ~ rec.id) }}{% endif %}
+  </div>
+  {% if rec and rec.response %}
+    {% set r = rec.response %}
+    <ul class="actions">
+      {% for act in r.actions %}
+        <li>
+          <span class="pill {{ 'red' if act.urgency == 'immediate' else 'amber' if act.urgency == 'within_24h' else 'grey' }}">{{ URGENCY_TEXT.get(act.urgency, act.urgency) }}</span>
+          <div class="what">{{ act.action }}</div>
+          <div class="why">{{ act.rationale }}</div>
+        </li>
+      {% endfor %}
+    </ul>
+    <div class="rec-meta">
+      <div><b>Що відстежувати</b>{{ r.monitoring }}</div>
+      <div><b>Обмеження даних</b>{{ r.data_limitations }}</div>
+    </div>
+    <div class="rec-foot">Рекомендацію сформовано генеративною моделлю на основі агрегованих показників; остаточне рішення ухвалює агроном.</div>
+  {% else %}
+    <div class="empty">Рекомендації формуються автоматично після критичного сповіщення або за запитом агронома.</div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/chart.umd.min.js"></script>
+<script>
+const CFG = {{ chart_cfg|safe }};
+const GREEN = "#12804a";
+const paramSel = document.getElementById("param");
+const note = document.getElementById("note");
+let hours = 168, chart = null;
+
+Chart.defaults.font.family = "Manrope, system-ui, sans-serif";
+Chart.defaults.font.weight = 600;
+Chart.defaults.color = "#6b6c72";
+
+for (const [code, p] of Object.entries(CFG.params)) {
+  const o = document.createElement("option");
+  o.value = code; o.textContent = `${p.name}, ${p.unit}`;
+  paramSel.appendChild(o);
+}
+if (CFG.params.air_temperature) paramSel.value = "air_temperature";
+
+const fmt = (iso, opts) => new Date(iso).toLocaleString("uk-UA", { timeZone: "Europe/Kyiv", ...opts });
+const DAY = { day: "2-digit", month: "2-digit" }, HOUR = { hour: "2-digit", minute: "2-digit" };
+const isMidnight = iso => fmt(iso, { hour: "2-digit", hourCycle: "h23" }) === "00";
+const num = v => v == null ? "-" : v.toFixed(1);
+
+function updateHero(code) {
+  const p = CFG.params[code];
+  if (!p) return;
+  document.getElementById("hero").classList.toggle("alerting", p.alert);
+  const st = document.getElementById("hero-status");
+  st.className = `pill ${p.alert ? "red" : "green"}`; st.textContent = p.alert ? "сповіщення" : "норма";
+  document.getElementById("hero-name").textContent = p.name;
+  document.getElementById("hero-value").innerHTML = p.value == null ? "-" : `${num(p.value)}<small>${p.unit}</small>`;
+  document.getElementById("hero-min").textContent = p.spread ? num(p.spread[0]) : "-";
+  document.getElementById("hero-max").textContent = p.spread ? num(p.spread[1]) : "-";
+  document.getElementById("hero-sens").textContent = `${p.fresh}/${p.sensors}`;
+  document.getElementById("hero-age").textContent = `оновлено ${p.age}`;
+  document.querySelectorAll("tr[data-param]").forEach(r => r.classList.toggle("selected", r.dataset.param === code));
+}
+
+async function load() {
+  const code = paramSel.value;
+  if (!code) return;
+  updateHero(code);
+  const step = hours <= 168 ? "hour" : "day";
+  const from = new Date(Date.now() - hours * 3600e3).toISOString();
+  const url = `/api/v1/fields/${CFG.fieldId}/series?parameter=${code}&from=${encodeURIComponent(from)}&step=${step}`;
+  const res = await fetch(url);
+  const raw = res.ok ? (await res.json()).points : [];
+  // пропущені інтервали заповнюємо порожніми точками: лінія розривається, а не з'єднує
+  // сусідні значення через період, коли даних не було
+  const stepMs = (step === "hour" ? 1 : 24) * 3600e3, pts = [];
+  for (const p of raw) {
+    const prev = pts.length ? Date.parse(pts[pts.length - 1].bucket) : null;
+    for (let t = prev === null ? NaN : prev + stepMs; t < Date.parse(p.bucket); t += stepMs) {
+      pts.push({ bucket: new Date(t).toISOString(), min: null, max: null, avg: null, count: 0, gap: true });
+    }
+    pts.push(p);
+  }
+  // якщо дані перестали надходити, показуємо порожні інтервали до поточного (без нього,
+  // бо поточний інтервал ще наповнюється)
+  if (pts.length) {
+    const current = Math.floor(Date.now() / stepMs) * stepMs;
+    for (let t = Date.parse(pts[pts.length - 1].bucket) + stepMs; t < current; t += stepMs) {
+      pts.push({ bucket: new Date(t).toISOString(), min: null, max: null, avg: null, count: 0, gap: true });
+    }
+  }
+  const labels = pts.map(p => fmt(p.bucket, step === "day" ? DAY : { ...DAY, ...HOUR }));
+  const tickFmt = hours <= 24 ? HOUR : DAY;
+  const multiDayHourly = step === "hour" && hours > 24;
+  const unit = CFG.params[code].unit;
+  const ctx = document.getElementById("chart").getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 0, 300);
+  grad.addColorStop(0, "rgba(18,128,74,.25)");
+  grad.addColorStop(1, "rgba(18,128,74,0)");
+  const datasets = [
+    { label: "мінімум", data: pts.map(p => p.min), borderWidth: 0, pointRadius: 0, fill: false },
+    { label: "діапазон по датчиках", data: pts.map(p => p.max), borderWidth: 0, pointRadius: 0, fill: "-1",
+      backgroundColor: "rgba(143,192,165,.40)" },
+    { label: "середнє по полю", data: pts.map(p => p.avg), borderColor: GREEN, backgroundColor: grad, borderWidth: 2.5,
+      pointRadius: 0, pointHoverRadius: 6, pointHoverBackgroundColor: GREEN, pointHoverBorderColor: "#fff",
+      pointHoverBorderWidth: 3, tension: .35, fill: "start", spanGaps: false },
+  ];
+  // пороги правил показуємо, лише якщо вони поряд з діапазоном даних, щоб не стискати графік
+  const vals = raw.flatMap(p => [p.min, p.max]);
+  const lo = Math.min(...vals), hi = Math.max(...vals), pad = Math.max(5, (hi - lo) * 0.5);
+  for (const r of CFG.rules.filter(r => r.parameter === code && (!vals.length || (r.threshold >= lo - pad && r.threshold <= hi + pad)))) {
+    datasets.push({
+      label: `поріг «${r.name}»: ${r.threshold}`, threshold: r.threshold, rule: r.name,
+      data: pts.map(() => r.threshold), fill: false,
+      borderColor: r.severity === "critical" ? "#c62828" : "#a85a00", borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0,
+    });
+  }
+  if (chart) chart.destroy();
+  chart = new Chart(ctx, {
+    type: "line",
+    data: { labels, datasets },
+    options: {
+      maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
+      scales: {
+        // годинний крок за кілька діб: підписуємо лише початок доби, щоб дата не повторювалася
+        x: { ticks: multiDayHourly
+               ? { autoSkip: false, maxRotation: 0, callback: (v, i) => pts[i] && isMidnight(pts[i].bucket) ? fmt(pts[i].bucket, DAY) : null }
+               : { maxTicksLimit: 8, autoSkip: true, maxRotation: 0, callback: (v, i) => pts[i] ? fmt(pts[i].bucket, tickFmt) : "" },
+             grid: { display: false }, border: { display: false } },
+        y: { title: { display: true, text: unit }, grid: { color: "#ececef" }, border: { display: false } },
+      },
+      plugins: {
+        legend: { position: "top", align: "start", labels: { filter: i => i.text !== "мінімум", boxWidth: 10, boxHeight: 10,
+          usePointStyle: true, pointStyle: "circle", padding: 16 } },
+        tooltip: { backgroundColor: "#111214", padding: 10, cornerRadius: 10,
+          filter: i => i.dataset.label !== "мінімум",
+          callbacks: { label: c => {
+            const p = pts[c.dataIndex], f = v => v == null ? "-" : v.toFixed(2);
+            if (p.gap && !c.dataset.rule) return ` ${c.dataset.label}: немає даних`;
+            if (c.dataset.rule) return ` поріг «${c.dataset.rule}»: ${f(c.dataset.threshold)} ${unit}`;
+            if (c.dataset.label === "діапазон по датчиках") return ` ${c.dataset.label}: ${f(p.min)} … ${f(p.max)} ${unit}`;
+            return ` ${c.dataset.label}: ${f(c.parsed.y)} ${unit}`;
+          } } },
+      },
+    },
+  });
+  const n = raw.reduce((s, p) => s + p.count, 0), gaps = pts.length - raw.length;
+  note.textContent = raw.length
+    ? `${raw.length} ${step === "hour" ? "годинних" : "добових"} інтервалів` +
+      (gaps ? ` (пропущено ${gaps}, на графіку - розриви)` : "") +
+      ` · ${n.toLocaleString("uk-UA")} вимірювань · смуга - мінімум і максимум по датчиках поля`
+    : "За обраний період даних немає.";
+}
+
+paramSel.addEventListener("change", load);
+document.querySelectorAll("#period button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#period button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); hours = +b.dataset.hours; load();
+}));
+document.querySelectorAll("tr[data-param]").forEach(r => r.addEventListener("click", () => { paramSel.value = r.dataset.param; load(); }));
+load();
+setInterval(load, 60000);
+</script>
+{% endblock %}

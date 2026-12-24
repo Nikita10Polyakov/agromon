@@ -1,0 +1,80 @@
+# Розгортання всіх компонентів однією командою (НФВ.5):
+#   docker compose up -d --build
+# Симулятор телеметрії в реальному часі:
+#   docker compose --profile sim up -d simulator
+
+x-app: &app
+  build: .
+  image: agromon:1.0
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    AGROMON_DATABASE_URL: postgresql+asyncpg://agromon:agromon@db:5432/agromon
+    AGROMON_DEMO_STATION_KEY: demo-key
+    AGROMON_LLM_PROVIDER: ${AGROMON_LLM_PROVIDER:-fake}
+    AGROMON_LLM_API_KEY: ${AGROMON_LLM_API_KEY:-}
+    AGROMON_LLM_MODEL: ${AGROMON_LLM_MODEL:-gpt-4o-mini}
+    AGROMON_TEST_DATABASE_URL: postgresql+asyncpg://agromon:agromon@db:5432/agromon_test
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: agromon
+      POSTGRES_PASSWORD: agromon
+      POSTGRES_DB: agromon
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "work_mem=32MB"]
+    ports:
+      # порт на хості; 5432 часто зайнятий локальним PostgreSQL
+      - "${AGROMON_DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/initdb.sql:/docker-entrypoint-initdb.d/initdb.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agromon -d agromon"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *app
+    command: ["sh", "-c", "alembic upgrade head && python -m agromon.cli seed --fields 5"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *app
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - ./bench/results:/app/bench/results
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "agromon.worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  simulator:
+    <<: *app
+    profiles: ["sim"]
+    command: ["python", "-m", "agromon.simulator", "live", "--api", "http://api:8000",
+              "--key", "demo-key", "--interval", "60", "--profile", "degraded"]
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
