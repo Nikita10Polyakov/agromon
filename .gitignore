@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.egg-info/
+.env
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# benchmark runs: only the reference runs described in the README are committed
+bench/results/*
+!bench/results/20261122-233203/
+!bench/results/genai-20261206-134335/
